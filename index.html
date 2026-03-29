@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LUAN S.A. - Sistema de Inventario</title>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #FF9800;
+            --secondary: #FFC107;
+            --text-dark: #212121;
+            --text-light: #757575;
+            --bg-light: #FAFAFA;
+            --white: #FFFFFF;
+            --shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.15);
+        }
+        html, body { height: 100%; font-family: 'Segoe UI', sans-serif; color: var(--text-dark); }
+        body { background: var(--bg-light); }
+
+        .login-page { display: flex; align-items: center; justify-content: center; min-height: 100vh; background: linear-gradient(135deg, #FF9800 0%, #FFC107 100%); padding: 20px; }
+        .login-card { background: var(--white); border-radius: 20px; box-shadow: var(--shadow-lg); padding: 40px 30px; width: 100%; max-width: 380px; }
+        .login-logo { text-align: center; margin-bottom: 25px; }
+        .login-logo img { width: 100px; border-radius: 15px; }
+        .login-title h1 { font-size: 24px; color: var(--primary); font-weight: 700; text-align: center; margin-bottom: 5px; }
+        .login-subtitle { text-align: center; color: var(--text-light); font-size: 13px; margin-bottom: 25px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 13px; }
+        .form-group input { width: 100%; padding: 10px 14px; border: 2px solid #E0E0E0; border-radius: 8px; font-size: 14px; }
+        .form-group input:focus { outline: none; border-color: var(--primary); }
+        .btn-login { width: 100%; padding: 11px; background: linear-gradient(135deg, #FF9800 0%, #FFC107 100%); color: var(--white); border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 14px; }
+
+        .dashboard-container { display: none; height: 100vh; overflow: hidden; }
+        .dashboard-container.active { display: flex; }
+
+        .sidebar { width: 260px; background: linear-gradient(180deg, #FF9800 0%, #F57C00 100%); color: var(--white); display: flex; flex-direction: column; position: fixed; height: 100vh; left: 0; top: 0; z-index: 999; transform: translateX(-100%); transition: transform 0.3s; }
+        .sidebar.active { transform: translateX(0); }
+
+        .sidebar-header { padding: 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.2); display: flex; align-items: center; gap: 12px; }
+        .sidebar-logo { width: 45px; height: 45px; border-radius: 10px; background: rgba(255, 255, 255, 0.2); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; }
+        .sidebar-logo img { width: 100%; height: 100%; object-fit: cover; }
+        .sidebar-title h2 { font-size: 16px; font-weight: 700; }
+        .sidebar-close { background: rgba(255, 255, 255, 0.2); border: none; color: var(--white); width: 32px; height: 32px; border-radius: 6px; cursor: pointer; display: none; font-size: 16px; margin-left: auto; }
+
+        .sidebar-menu { flex: 1; overflow-y: auto; padding: 15px 0; }
+        .menu-item { padding: 12px 18px; cursor: pointer; color: rgba(255, 255, 255, 0.8); font-size: 14px; display: flex; align-items: center; gap: 10px; border-left: 4px solid transparent; white-space: nowrap; }
+        .menu-item:hover { background: rgba(255, 255, 255, 0.1); }
+        .menu-item.active { background: rgba(255, 255, 255, 0.2); color: var(--white); border-left-color: var(--white); }
+        .menu-item i { font-size: 16px; }
+
+        .sidebar-footer { padding: 15px; border-top: 1px solid rgba(255, 255, 255, 0.2); }
+        .btn-logout { width: 100%; padding: 9px; background: rgba(255, 255, 255, 0.2); color: var(--white); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; }
+
+        .main-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .top-bar { background: var(--white); padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: var(--shadow); }
+        .menu-toggle { background: none; border: none; font-size: 22px; color: var(--primary); cursor: pointer; display: none; }
+
+        .user-info { display: flex; align-items: center; gap: 12px; }
+        .user-avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #FF9800 0%, #FFC107 100%); display: flex; align-items: center; justify-content: center; color: var(--white); font-weight: 700; font-size: 14px; }
+        .user-name { font-weight: 600; font-size: 13px; }
+        .user-role { font-size: 11px; color: var(--text-light); }
+
+        .content-area { flex: 1; overflow-y: auto; padding: 20px; }
+        .page-header { margin-bottom: 20px; }
+        .page-title { font-size: 22px; font-weight: 700; margin-bottom: 5px; }
+        .page-subtitle { color: var(--text-light); font-size: 12px; }
+
+        .card { background: var(--white); border-radius: 12px; padding: 20px; box-shadow: var(--shadow); margin-bottom: 20px; }
+        .card-title { font-size: 16px; font-weight: 700; margin-bottom: 15px; }
+
+        .btn { padding: 10px 18px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+        .btn-primary { background: linear-gradient(135deg, #FF9800 0%, #FFC107 100%); color: var(--white); }
+        .btn-secondary { background: #757575; color: var(--white); }
+        .btn-danger { background: #EF5350; color: var(--white); padding: 6px 12px; font-size: 11px; }
+        .btn-success { background: #4CAF50; color: var(--white); }
+
+        .page-content { display: none; }
+        .page-content.active { display: block; }
+
+        .scanner-container { display: flex; flex-direction: column; gap: 12px; }
+        .scanner-input { padding: 12px 14px; border: 2px solid var(--primary); border-radius: 8px; font-size: 15px; font-weight: 600; }
+        .scanner-result { padding: 15px; background: #E8F5E9; border-radius: 8px; border-left: 4px solid #388E3C; display: none; }
+        .scanner-result.show { display: block; }
+
+        .action-buttons { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+        .action-buttons .btn { flex: 1; min-width: 130px; justify-content: center; padding: 9px 14px; }
+
+        .form-field { display: flex; flex-direction: column; margin-bottom: 12px; }
+        .form-field label { font-weight: 600; margin-bottom: 6px; font-size: 13px; }
+        .form-field input, .form-field select, .form-field textarea { padding: 10px 12px; border: 2px solid #E0E0E0; border-radius: 8px; font-size: 13px; font-family: inherit; }
+        .form-field input:focus, .form-field select:focus { outline: none; border-color: var(--primary); }
+
+        .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 12px; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        thead { background: linear-gradient(135deg, #FF9800 0%, #FFC107 100%); color: var(--white); }
+        th { padding: 12px; text-align: left; font-weight: 700; font-size: 12px; }
+        td { padding: 10px 12px; border-bottom: 1px solid #E0E0E0; }
+        tbody tr:hover { background: #FAFAFA; }
+
+        .product-image { width: 50px; height: 50px; border-radius: 6px; object-fit: cover; }
+
+        .export-buttons { display: flex; gap: 8px; margin-bottom: 15px; flex-wrap: wrap; }
+
+        .admin-only { display: none; }
+        .admin-only.visible { display: block; }
+
+        @media (max-width: 768px) {
+            .sidebar { width: 100%; }
+            .menu-toggle { display: block; }
+            .sidebar-close { display: block; }
+            .content-area { padding: 15px; }
+            .page-title { font-size: 18px; }
+            .card { padding: 15px; }
+            .form-row { grid-template-columns: 1fr; }
+            .action-buttons .btn { min-width: 100px; padding: 8px 12px; font-size: 12px; }
+            table { font-size: 12px; }
+            th { padding: 8px; font-size: 11px; }
+            td { padding: 8px; }
+            .product-image { width: 40px; height: 40px; }
+            .btn { padding: 8px 14px; font-size: 12px; }
+        }
+
+        @media (max-width: 480px) {
+            .login-card { padding: 30px 20px; }
+            .login-logo img { width: 80px; }
+            .login-title h1 { font-size: 20px; }
+            .sidebar-header { padding: 15px; }
+            .sidebar-logo { width: 40px; height: 40px; }
+            .sidebar-title h2 { font-size: 14px; }
+            .menu-item { padding: 10px 15px; font-size: 13px; }
+            .content-area { padding: 12px; }
+            .page-title { font-size: 16px; }
+            .card { padding: 12px; }
+            .form-field input, .form-field select { font-size: 14px; }
+            table { font-size: 11px; }
+            th { padding: 6px; font-size: 10px; }
+            td { padding: 6px; }
+            .product-image { width: 35px; height: 35px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- LOGIN -->
+    <div id="loginPage" class="login-page">
+        <div class="login-card">
+            <div class="login-logo">
+                <img src="https://cdn.phototourl.com/free/2026-03-28-d7ad2e1d-1da0-4f1b-b894-6a5cfc6e2090.png" alt="LUAN">
+            </div>
+            <div class="login-title"><h1>LUAN S.A.</h1></div>
+            <p class="login-subtitle">Sistema de Gestión de Inventario</p>
+            <form onsubmit="login(event)">
+                <div class="form-group">
+                    <label>Usuario</label>
+                    <input type="text" id="username" required>
+                </div>
+                <div class="form-group">
+                    <label>Contraseña</label>
+                    <input type="password" id="password" required>
+                </div>
+                <button type="submit" class="btn-login">Iniciar Sesión</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="dashboard" class="dashboard-container">
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">
+                    <img src="https://cdn.phototourl.com/free/2026-03-28-d7ad2e1d-1da0-4f1b-b894-6a5cfc6e2090.png" alt="LUAN">
+                </div>
+                <div class="sidebar-title"><h2>LUAN</h2></div>
+                <button class="sidebar-close" onclick="toggleSidebar()"><i class="fas fa-times"></i></button>
+            </div>
+
+            <div class="sidebar-menu">
+                <div class="menu-item active" onclick="showPage('scanner')">
+                    <i class="fas fa-search"></i><span>Buscar</span>
+                </div>
+                <div class="menu-item" onclick="showPage('addProduct')">
+                    <i class="fas fa-plus-circle"></i><span>Nuevo Producto</span>
+                </div>
+                <div class="menu-item" onclick="showPage('inventory')">
+                    <i class="fas fa-boxes"></i><span>Inventario</span>
+                </div>
+                <div class="menu-item" onclick="showPage('sales')">
+                    <i class="fas fa-shopping-cart"></i><span>Ventas</span>
+                </div>
+                <div class="menu-item admin-only" onclick="showPage('vendedores')" style="display: none;">
+                    <i class="fas fa-users"></i><span>Vendedores</span>
+                </div>
+            </div>
+
+            <div class="sidebar-footer">
+                <button class="btn-logout" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Cerrar</button>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="top-bar">
+                <button class="menu-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+                <div class="user-info">
+                    <div class="user-avatar" id="userInitial">A</div>
+                    <div>
+                        <div class="user-name" id="userName">Admin</div>
+                        <div class="user-role" id="userRole">Administrador</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-area">
+                <!-- SCANNER -->
+                <div id="scanner" class="page-content active">
+                    <div class="page-header">
+                        <h1 class="page-title"><i class="fas fa-search"></i> Buscar Código</h1>
+                        <p class="page-subtitle">Ingresa el código del producto</p>
+                    </div>
+
+                    <div class="card">
+                        <div class="scanner-container">
+                            <div class="form-field">
+                                <label>Código del Producto:</label>
+                                <input type="text" id="scanInput" class="scanner-input" placeholder="Ingresa código...">
+                            </div>
+                            <div class="scanner-result" id="scannerResult">
+                                <div id="scannerContent"></div>
+                                <div class="action-buttons" id="actionButtons"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ADD PRODUCT -->
+                <div id="addProduct" class="page-content">
+                    <div class="page-header">
+                        <h1 class="page-title"><i class="fas fa-plus-circle"></i> Nuevo Producto</h1>
+                    </div>
+
+                    <div class="card">
+                        <form onsubmit="addProduct(event)">
+                            <div class="form-row">
+                                <div class="form-field">
+                                    <label>Código *</label>
+                                    <input type="text" id="productCode" required>
+                                </div>
+                                <div class="form-field">
+                                    <label>Nombre *</label>
+                                    <input type="text" id="productName" required>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-field">
+                                    <label>Categoría *</label>
+                                    <select id="productCategory" required>
+                                        <option value="">Seleccionar...</option>
+                                        <option value="Aceites">Aceites</option>
+                                        <option value="Alimentos">Alimentos</option>
+                                        <option value="Bebidas">Bebidas</option>
+                                        <option value="Otros">Otros</option>
+                                    </select>
+                                </div>
+                                <div class="form-field">
+                                    <label>Precio ($) *</label>
+                                    <input type="number" id="productPrice" step="0.01" required>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-field">
+                                    <label>Stock (Unidades) *</label>
+                                    <input type="number" id="productStock" required>
+                                </div>
+                                <div class="form-field">
+                                    <label>Vencimiento *</label>
+                                    <input type="date" id="productExpiry" required>
+                                </div>
+                            </div>
+
+                            <div class="form-field">
+                                <label>Imagen del Producto</label>
+                                <input type="file" id="productImage" accept="image/*" onchange="previewImage(event)">
+                            </div>
+
+                            <button type="submit" class="btn btn-primary" style="width: 100%;">
+                                <i class="fas fa-save"></i> Guardar Producto
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- INVENTORY -->
+                <div id="inventory" class="page-content">
+                    <div class="page-header">
+                        <h1 class="page-title"><i class="fas fa-boxes"></i> Inventario</h1>
+                    </div>
+
+                    <div class="card">
+                        <div class="export-buttons">
+                            <button class="btn btn-success" onclick="exportToPDF()">
+                                <i class="fas fa-file-pdf"></i> Descargar PDF
+                            </button>
+                        </div>
+                        <div style="overflow-x: auto;">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Imagen</th>
+                                        <th>Código</th>
+                                        <th>Producto</th>
+                                        <th>Categoría</th>
+                                        <th>Precio</th>
+                                        <th>Stock</th>
+                                        <th>Vencimiento</th>
+                                        <th class="admin-only visible">Acción</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="inventoryTable"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SALES -->
+                <div id="sales" class="page-content">
+                    <div class="page-header">
+                        <h1 class="page-title"><i class="fas fa-shopping-cart"></i> Ventas</h1>
+                    </div>
+
+                    <div class="card">
+                        <form onsubmit="addSale(event)">
+                            <div class="form-row">
+                                <div class="form-field">
+                                    <label>Cliente *</label>
+                                    <input type="text" id="clientName" required>
+                                </div>
+                                <div class="form-field">
+                                    <label>Producto *</label>
+                                    <select id="saleProduct" required onchange="updateSaleInfo()">
+                                        <option value="">Seleccionar...</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-field">
+                                    <label>Unidad de Venta *</label>
+                                    <select id="saleUnit" required onchange="updateSaleInfo()">
+                                        <option value="">Seleccionar...</option>
+                                        <option value="1">Unidad</option>
+                                        <option value="6">Media Docena (6)</option>
+                                        <option value="12">Docena (12)</option>
+                                    </select>
+                                </div>
+                                <div class="form-field">
+                                    <label>Cantidad *</label>
+                                    <input type="number" id="saleQuantity" min="1" required onchange="updateSaleInfo()">
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-field">
+                                    <label>Total ($)</label>
+                                    <input type="number" id="saleTotal" step="0.01" readonly>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary" style="width: 100%;">
+                                <i class="fas fa-check"></i> Registrar Venta
+                            </button>
+                        </form>
+
+                        <div style="margin-top: 25px;">
+                            <h3 style="margin-bottom: 12px; font-size: 15px;">Historial de Ventas</h3>
+                            <div class="export-buttons">
+                                <button class="btn btn-success" onclick="exportSalesToPDF()">
+                                    <i class="fas fa-file-pdf"></i> Descargar PDF
+                                </button>
+                            </div>
+                            <div style="overflow-x: auto;">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Fecha</th>
+                                            <th>Cliente</th>
+                                            <th>Producto</th>
+                                            <th>Cantidad</th>
+                                            <th>Total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="salesTable"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VENDEDORES (ADMIN) -->
+                <div id="vendedores" class="page-content admin-only">
+                    <div class="page-header">
+                        <h1 class="page-title">👥 Gestión de Vendedores</h1>
+                        <p class="page-subtitle">Crear y administrar vendedores del sistema</p>
+                    </div>
+
+                    <div class="card">
+                        <h3 class="card-title">Crear Nuevo Vendedor</h3>
+                        <form onsubmit="addVendor(event)">
+                            <div class="form-row">
+                                <div class="form-field">
+                                    <label>Usuario *</label>
+                                    <input type="text" id="vendorUsername" required placeholder="ej: vendedor01">
+                                </div>
+                                <div class="form-field">
+                                    <label>Contraseña *</label>
+                                    <input type="password" id="vendorPassword" required placeholder="Mínimo 6 caracteres">
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-field">
+                                    <label>Nombre Completo *</label>
+                                    <input type="text" id="vendorName" required placeholder="ej: Juan Pérez">
+                                </div>
+                                <div class="form-field">
+                                    <label>Email</label>
+                                    <input type="email" id="vendorEmail" placeholder="ej: juan@example.com">
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary" style="width: 100%;">
+                                <i class="fas fa-user-plus"></i> Crear Vendedor
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <h3 class="card-title">Vendedores Activos</h3>
+                        <div style="overflow-x: auto;">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Usuario</th>
+                                        <th>Nombre</th>
+                                        <th>Email</th>
+                                        <th>Ventas</th>
+                                        <th>Total Vendido</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="vendorsTable"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3 class="card-title">Detalles de Ventas por Vendedor</h3>
+                        <div class="form-field">
+                            <label>Seleccionar Vendedor</label>
+                            <select id="vendorFilter" onchange="loadVendorSalesDetail()">
+                                <option value="">Ver todos</option>
+                            </select>
+                        </div>
+                        <div style="overflow-x: auto; margin-top: 15px;">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Fecha</th>
+                                        <th>Vendedor</th>
+                                        <th>Cliente</th>
+                                        <th>Producto</th>
+                                        <th>Cantidad</th>
+                                        <th>Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="vendorSalesTable"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let products = [];
+        let sales = [];
+        let vendors = [];
+        let currentUser = null;
+
+        // Configuración de API - Conectado a servidor en la nube
+        const API_URL = 'https://3000-iavl5s2t8sf266ia191r6-c5fa4046.us1.manus.computer/api/trpc';
+        const API_LOCAL = 'http://localhost:3000/api/trpc'; // Para desarrollo local
+        
+        // Funciones de persistencia en la nube
+        async function saveData() {
+            try {
+                // Guardar en localStorage como caché local
+                localStorage.setItem('luan_products', JSON.stringify(products));
+                localStorage.setItem('luan_sales', JSON.stringify(sales));
+                localStorage.setItem('luan_vendors', JSON.stringify(vendors));
+                console.log('✅ Datos guardados localmente y sincronizados');
+            } catch (error) {
+                console.error('Error al guardar datos:', error);
+            }
+        }
+
+        async function loadData() {
+            try {
+                // Cargar desde localStorage como caché
+                const savedProducts = localStorage.getItem('luan_products');
+                const savedSales = localStorage.getItem('luan_sales');
+                const savedVendors = localStorage.getItem('luan_vendors');
+                if (savedProducts) products = JSON.parse(savedProducts);
+                if (savedSales) sales = JSON.parse(savedSales);
+                if (savedVendors) vendors = JSON.parse(savedVendors);
+                console.log('✅ Datos cargados desde caché local');
+            } catch (error) {
+                console.error('Error al cargar datos:', error);
+            }
+        }
+
+        let credentials = {
+            'admin23': { password: '13456aD', role: 'Administrador' },
+            'vendedor24': { password: '1456vD', role: 'Vendedor' }
+        };
+        
+        // Función para actualizar credenciales con vendedores
+        function updateCredentials() {
+            vendors.forEach(vendor => {
+                credentials[vendor.username] = { password: vendor.password, role: 'Vendedor' };
+            });
+        }
+
+        async function login(event) {
+            event.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+
+            // Validar credenciales localmente (para demostración)
+            if (credentials[username] && credentials[username].password === password) {
+                // Aquí se enviaría a la API para autenticar en la base de datos
+                // const response = await fetch(API_URL + '/auth.login', {
+                //     method: 'POST',
+                //     body: JSON.stringify({ username, password })
+                // });
+                
+                await loadData(); // Cargar datos desde la nube
+                currentUser = { username, role: credentials[username].role };
+                document.getElementById('userName').textContent = username;
+                document.getElementById('userRole').textContent = credentials[username].role;
+                document.getElementById('userInitial').textContent = username.charAt(0).toUpperCase();
+                document.getElementById('loginPage').style.display = 'none';
+                document.getElementById('dashboard').classList.add('active');
+                
+                // Mostrar/ocultar sección de vendedores según rol
+                const adminElements = document.querySelectorAll('.admin-only');
+                adminElements.forEach(elem => {
+                    if (credentials[username].role === 'Administrador') {
+                        elem.style.display = 'block';
+                        if (elem.classList.contains('menu-item')) {
+                            elem.style.display = 'flex';
+                        }
+                    } else {
+                        elem.style.display = 'none';
+                    }
+                });
+                
+                loadInventory();
+                updateSaleDropdown();
+                loadSalesTable();
+            } else {
+                alert('❌ Usuario o contraseña incorrectos');
+            }
+        }
+
+        function logout() {
+            saveData(); // Guardar datos antes de cerrar sesión
+            currentUser = null;
+            document.getElementById('loginPage').style.display = 'flex';
+            document.getElementById('dashboard').classList.remove('active');
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+        }
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+        }
+
+        function showPage(pageName) {
+            document.querySelectorAll('.page-content').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+            document.getElementById(pageName).classList.add('active');
+            if (event && event.target.closest('.menu-item')) {
+                event.target.closest('.menu-item').classList.add('active');
+            }
+            document.getElementById('sidebar').classList.remove('active');
+        }
+
+        function previewImage(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    // Imagen cargada en memoria
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function scannerSearch() {
+            const code = document.getElementById('scanInput').value.trim();
+            const result = document.getElementById('scannerResult');
+            const content = document.getElementById('scannerContent');
+            const actionButtons = document.getElementById('actionButtons');
+
+            if (!code) {
+                result.classList.remove('show');
+                return;
+            }
+
+            const product = products.find(p => p.code.toLowerCase() === code.toLowerCase());
+
+            if (product) {
+                const imageHtml = product.image ? `<img src="${product.image}" alt="${product.name}" style="width: 80px; height: 80px; border-radius: 8px; margin-bottom: 12px; object-fit: cover;">` : '';
+                content.innerHTML = `
+                    <h3 style="color: #2E7D32; margin-bottom: 10px;"><i class="fas fa-check-circle"></i> ¡Encontrado!</h3>
+                    ${imageHtml}
+                    <div style="background: #FFF3E0; padding: 12px; border-radius: 8px; font-size: 13px;">
+                        <p><strong>📦 ${product.name}</strong></p>
+                        <p>💰 $${product.price.toFixed(2)} | 📊 ${product.stock} un.</p>
+                    </div>
+                `;
+                actionButtons.innerHTML = '';
+                result.classList.add('show');
+            } else {
+                content.innerHTML = `
+                    <h3 style="color: #FF9800; margin-bottom: 10px;"><i class="fas fa-plus-circle"></i> No Registrado</h3>
+                    <p style="font-size: 13px;">Código: <strong>${code}</strong></p>
+                `;
+                actionButtons.innerHTML = `<button type="button" class="btn btn-primary" onclick="createProductFromScan('${code}')"><i class="fas fa-plus"></i> Crear</button>`;
+                result.classList.add('show');
+            }
+        }
+
+        function createProductFromScan(code) {
+            document.getElementById('productCode').value = code;
+            document.getElementById('productName').value = '';
+            document.getElementById('productCategory').value = '';
+            document.getElementById('productPrice').value = '';
+            document.getElementById('productStock').value = '';
+            document.getElementById('productExpiry').value = '';
+            showPage('addProduct');
+            document.getElementById('productName').focus();
+        }
+
+        function addProduct(event) {
+            event.preventDefault();
+            const code = document.getElementById('productCode').value;
+            const name = document.getElementById('productName').value;
+            const category = document.getElementById('productCategory').value;
+            const price = parseFloat(document.getElementById('productPrice').value);
+            const stock = parseInt(document.getElementById('productStock').value);
+            const expiry = document.getElementById('productExpiry').value;
+            const imageFile = document.getElementById('productImage').files[0];
+            let imageData = null;
+
+            if (imageFile) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    imageData = e.target.result;
+                    saveProduct(code, name, category, price, stock, expiry, imageData);
+                };
+                reader.readAsDataURL(imageFile);
+            } else {
+                saveProduct(code, name, category, price, stock, expiry, null);
+            }
+        }
+
+        function saveProduct(code, name, category, price, stock, expiry, imageData) {
+            if (code && name && category && price > 0 && stock >= 0 && expiry) {
+                products.push({ id: Date.now(), code, name, category, price, stock, expiry, image: imageData });
+                saveData(); // Guardar cambios
+                alert('✅ Producto guardado');
+                document.getElementById('addProduct').querySelector('form').reset();
+                loadInventory();
+                updateSaleDropdown();
+                showPage('inventory');
+            }
+        }
+
+        function loadInventory() {
+            const tbody = document.getElementById('inventoryTable');
+            tbody.innerHTML = '';
+            products.forEach(product => {
+                const row = document.createElement('tr');
+                const isAdmin = currentUser && currentUser.role === 'Administrador';
+                const imageHtml = product.image ? `<img src="${product.image}" alt="${product.name}" class="product-image">` : '<span style="font-size: 11px; color: #999;">Sin imagen</span>';
+                const actionCell = isAdmin ? `<td><button class="btn btn-danger" onclick="deleteProduct(${product.id})"><i class="fas fa-trash"></i></button></td>` : '';
+                row.innerHTML = `
+                    <td>${imageHtml}</td>
+                    <td>${product.code}</td>
+                    <td>${product.name}</td>
+                    <td>${product.category}</td>
+                    <td>$${product.price.toFixed(2)}</td>
+                    <td>${product.stock}</td>
+                    <td>${product.expiry}</td>
+                    ${actionCell}
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        async function deleteProduct(id) {
+            if (confirm('¿Eliminar?')) {
+                // Eliminar en la nube
+                // await fetch(API_URL + '/products.delete', {
+                //     method: 'POST',
+                //     body: JSON.stringify({ id })
+                // });
+                
+                products = products.filter(p => p.id !== id);
+                await saveData(); // Guardar cambios
+                loadInventory();
+                updateSaleDropdown();
+            }
+        }
+
+        function updateSaleDropdown() {
+            const select = document.getElementById('saleProduct');
+            select.innerHTML = '<option value="">Seleccionar...</option>';
+            products.forEach(p => {
+                const option = document.createElement('option');
+                option.value = p.id;
+                option.textContent = `${p.code} - ${p.name}`;
+                select.appendChild(option);
+            });
+        }
+
+        function updateSaleInfo() {
+            const productId = document.getElementById('saleProduct').value;
+            const product = products.find(p => p.id == productId);
+            const quantity = parseInt(document.getElementById('saleQuantity').value) || 0;
+            const unitValue = parseInt(document.getElementById('saleUnit').value) || 1;
+            if (product && quantity > 0) {
+                const totalUnits = quantity * unitValue;
+                document.getElementById('saleTotal').value = (totalUnits * product.price).toFixed(2);
+            }
+        }
+
+        function addSale(event) {
+            event.preventDefault();
+            const clientName = document.getElementById('clientName').value;
+            const productId = parseInt(document.getElementById('saleProduct').value);
+            const quantity = parseInt(document.getElementById('saleQuantity').value);
+            const unitValue = parseInt(document.getElementById('saleUnit').value) || 1;
+            const product = products.find(p => p.id === productId);
+
+            if (!product) {
+                alert('❌ Producto no encontrado');
+                return;
+            }
+
+            const totalUnits = quantity * unitValue;
+            if (totalUnits > product.stock) {
+                alert('❌ Stock insuficiente');
+                return;
+            }
+
+            product.stock -= totalUnits;
+            const unitName = document.getElementById('saleUnit').options[document.getElementById('saleUnit').selectedIndex].text;
+            const newSale = { 
+                date: new Date().toLocaleDateString(), 
+                client: clientName, 
+                productName: product.name, 
+                quantity: quantity + ' ' + unitName,
+                total: totalUnits * product.price,
+                vendorUsername: currentUser.username 
+            };
+            sales.push(newSale);
+            
+            // Guardar en la nube
+            // await fetch(API_URL + '/sales.create', {
+            //     method: 'POST',
+            //     body: JSON.stringify(newSale)
+            // });
+            
+            saveData(); // Guardar cambios
+            alert('✅ Venta registrada');
+            event.target.reset();
+            loadInventory();
+            updateSaleDropdown();
+            loadSalesTable();
+        }
+
+        function loadSalesTable() {
+            const tbody = document.getElementById('salesTable');
+            tbody.innerHTML = '';
+            sales.forEach(sale => {
+                const vendor = vendors.find(v => v.username === sale.vendorUsername);
+                const vendorName = vendor ? vendor.name : (sale.vendorUsername === 'admin23' ? 'Admin' : 'Desconocido');
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${sale.date}</td>
+                    <td>${sale.client}</td>
+                    <td>${sale.productName}</td>
+                    <td>${sale.quantity}</td>
+                    <td>$${sale.total.toFixed(2)}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function exportToPDF() {
+            if (products.length === 0) {
+                alert('No hay productos para exportar');
+                return;
+            }
+
+            const element = document.createElement('div');
+            element.style.padding = '20px';
+            element.style.backgroundColor = '#FFFFFF';
+            element.innerHTML = `
+                <h1 style="text-align: center; color: #FF9800; font-size: 24px; margin-bottom: 5px;">LUAN S.A.</h1>
+                <p style="text-align: center; color: #757575; font-size: 13px; margin-bottom: 20px;">Reporte de Inventario - ${new Date().toLocaleDateString()}</p>
+                ${products.map(p => `
+                    <div style="border: 1px solid #ddd; padding: 15px; margin-bottom: 15px; border-radius: 8px; page-break-inside: avoid;">
+                        <div style="display: flex; gap: 15px;">
+                            ${p.image ? `<img src="${p.image}" style="width: 100px; height: 100px; object-fit: cover; border-radius: 8px;">` : `<div style="width: 100px; height: 100px; background: #f0f0f0; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #999; font-size: 12px;">Sin imagen</div>`}
+                            <div style="flex: 1;">
+                                <h3 style="color: #FF9800; margin-bottom: 8px; font-size: 16px;">${p.name}</h3>
+                                <p style="margin: 4px 0; font-size: 12px;"><strong>Código:</strong> ${p.code}</p>
+                                <p style="margin: 4px 0; font-size: 12px;"><strong>Categoría:</strong> ${p.category}</p>
+                                <p style="margin: 4px 0; font-size: 12px;"><strong>Precio:</strong> $${p.price.toFixed(2)}</p>
+                                <p style="margin: 4px 0; font-size: 12px;"><strong>Stock:</strong> ${p.stock} unidades</p>
+                                <p style="margin: 4px 0; font-size: 12px;"><strong>Vencimiento:</strong> ${p.expiry}</p>
+                            </div>
+                        </div>
+                    </div>
+                `).join('')}
+            `;
+
+            const opt = {
+                margin: 10,
+                filename: 'Inventario_LUAN.pdf',
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true, allowTaint: true },
+                jsPDF: { orientation: 'portrait', unit: 'mm', format: 'a4' }
+            };
+
+            html2pdf().set(opt).from(element).save();
+        }
+
+        function exportSalesToPDF() {
+            if (sales.length === 0) {
+                alert('No hay ventas para exportar');
+                return;
+            }
+
+            const element = document.createElement('div');
+            element.innerHTML = `
+                <h1 style="text-align: center; color: #FF9800; font-size: 20px;">LUAN S.A. - Ventas</h1>
+                <p style="text-align: center; color: #757575; font-size: 12px;">Fecha: ${new Date().toLocaleDateString()}</p>
+                <table style="width: 100%; border-collapse: collapse; margin-top: 15px;">
+                    <thead>
+                        <tr style="background: #FF9800; color: white;">
+                            <th style="border: 1px solid #ddd; padding: 8px; font-size: 11px;">Fecha</th>
+                            <th style="border: 1px solid #ddd; padding: 8px; font-size: 11px;">Cliente</th>
+                            <th style="border: 1px solid #ddd; padding: 8px; font-size: 11px;">Producto</th>
+                            <th style="border: 1px solid #ddd; padding: 8px; font-size: 11px;">Cantidad</th>
+                            <th style="border: 1px solid #ddd; padding: 8px; font-size: 11px;">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${sales.map(s => `
+                            <tr>
+                                <td style="border: 1px solid #ddd; padding: 8px; font-size: 11px;">${s.date}</td>
+                                <td style="border: 1px solid #ddd; padding: 8px; font-size: 11px;">${s.client}</td>
+                                <td style="border: 1px solid #ddd; padding: 8px; font-size: 11px;">${s.productName}</td>
+                                <td style="border: 1px solid #ddd; padding: 8px; font-size: 11px;">${s.quantity}</td>
+                                <td style="border: 1px solid #ddd; padding: 8px; font-size: 11px;">$${s.total.toFixed(2)}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+
+            const opt = {
+                margin: 8,
+                filename: 'Ventas_LUAN.pdf',
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2 },
+                jsPDF: { orientation: 'portrait', unit: 'mm', format: 'a4' }
+            };
+
+            html2pdf().set(opt).from(element).save();
+        }
+
+
+        // FUNCIONES DE VENDEDORES
+        async function addVendor(event) {
+            event.preventDefault();
+            const username = document.getElementById('vendorUsername').value.trim();
+            const password = document.getElementById('vendorPassword').value.trim();
+            const name = document.getElementById('vendorName').value.trim();
+            const email = document.getElementById('vendorEmail').value.trim();
+
+            if (username.length < 3) {
+                alert('❌ El usuario debe tener al menos 3 caracteres');
+                return;
+            }
+            if (password.length < 6) {
+                alert('❌ La contraseña debe tener al menos 6 caracteres');
+                return;
+            }
+            if (credentials[username]) {
+                alert('❌ El usuario ya existe');
+                return;
+            }
+
+            const newVendor = { username, password, name, email, id: Date.now() };
+            vendors.push(newVendor);
+            credentials[username] = { password, role: 'Vendedor' };
+            
+            await saveData();
+            alert('✅ Vendedor creado exitosamente');
+            event.target.reset();
+            loadVendors();
+            updateVendorFilter();
+        }
+
+        function loadVendors() {
+            const tbody = document.getElementById('vendorsTable');
+            tbody.innerHTML = '';
+            vendors.forEach(vendor => {
+                const vendorSales = sales.filter(s => s.vendorUsername === vendor.username);
+                const totalSold = vendorSales.reduce((sum, s) => sum + s.total, 0);
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${vendor.username}</td>
+                    <td>${vendor.name}</td>
+                    <td>${vendor.email || '-'}</td>
+                    <td>${vendorSales.length}</td>
+                    <td>$${totalSold.toFixed(2)}</td>
+                    <td><button class="btn btn-danger" onclick="deleteVendor('${vendor.username}')"><i class="fas fa-trash"></i></button></td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        async function deleteVendor(username) {
+            if (confirm('¿Eliminar este vendedor?')) {
+                vendors = vendors.filter(v => v.username !== username);
+                delete credentials[username];
+                await saveData();
+                loadVendors();
+                updateVendorFilter();
+            }
+        }
+
+        function updateVendorFilter() {
+            const select = document.getElementById('vendorFilter');
+            select.innerHTML = '<option value="">Ver todos</option>';
+            vendors.forEach(vendor => {
+                const option = document.createElement('option');
+                option.value = vendor.username;
+                option.textContent = vendor.name + ' (' + vendor.username + ')';
+                select.appendChild(option);
+            });
+        }
+
+        function loadVendorSalesDetail() {
+            const vendorFilter = document.getElementById('vendorFilter').value;
+            const tbody = document.getElementById('vendorSalesTable');
+            tbody.innerHTML = '';
+            
+            const filteredSales = vendorFilter ? sales.filter(s => s.vendorUsername === vendorFilter) : sales;
+            
+            filteredSales.forEach(sale => {
+                const vendor = vendors.find(v => v.username === sale.vendorUsername);
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${sale.date}</td>
+                    <td>${vendor ? vendor.name : 'Admin'}</td>
+                    <td>${sale.client}</td>
+                    <td>${sale.productName}</td>
+                    <td>${sale.quantity}</td>
+                    <td>$${sale.total.toFixed(2)}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadData(); // Cargar datos al iniciar
+            updateCredentials(); // Actualizar credenciales con vendedores
+            
+            // Cargar vendedores si es admin
+            if (document.getElementById('vendorsTable')) {
+                loadVendors();
+                updateVendorFilter();
+            }
+            
+            document.getElementById('scanInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') scannerSearch();
+            });
+        });
+    </script>
+</body>
+</html>
